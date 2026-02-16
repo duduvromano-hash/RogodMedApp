@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical Questions App</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#3498db">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('SW Registered!', reg))
+                    .catch(err => console.log('SW Registration Failed', err));
+            });
+        }
+    </script>
+</head>
+
+<body>
+
+    <!-- Navigation Header -->
+    <header class="app-header">
+        <div class="logo">MED APP</div>
+        <nav class="main-nav">
+            <button class="nav-btn active" data-target="hub">HUB</button>
+            <button class="nav-btn" data-target="praticar">PRATICAR</button>
+            <button class="nav-btn" data-target="questoes">QUESTÕES</button>
+            <button class="nav-btn" data-target="estatisticas">ESTATÍSTICAS</button>
+        </nav>
+    </header>
+
+    <!-- Main Content Area -->
+    <main id="app-content">
+
+        <!-- HUB SECTION -->
+        <section id="hub" class="page-section section-active">
+            <h1>Painel Principal</h1>
+            <div class="hub-grid">
+                <div class="card card-red" onclick="navTo('praticar')">
+                    <h2>PRATICAR</h2>
+                    <p>Iniciar Treino ou Simulado</p>
+                </div>
+                <div class="card card-red" onclick="navTo('corrigir')">
+                    <h2>CORRIGIR ERROS</h2>
+                    <p>Revisar questões erradas</p>
+                </div>
+                <div class="card card-blue no-hover">
+                    <h2>Desempenho Geral</h2>
+                    <p class="stat-big" id="hub-general-acc">--%</p>
+                </div>
+                <div class="card card-blue no-hover">
+                    <h2>Questões Realizadas</h2>
+                    <p class="stat-big" id="hub-total-done">--</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- PRATICAR SECTION -->
+        <section id="praticar" class="page-section hidden">
+            <h1>Modo de Prática</h1>
+            <div class="practice-options">
+                <div class="card card-option" id="btn-treino">
+                    <h2>Criar Treino Personalizado</h2>
+                    <p>Configure filtros e quantidade</p>
+                </div>
+                <div class="card card-option" id="btn-simulado">
+                    <h2>Simulado</h2>
+                    <p>Prova completa ou aleatória</p>
+                </div>
+                <div class="card card-option" id="btn-continuar">
+                    <h2>Continuar Sessão</h2>
+                    <p>Retomar treinos anteriores</p>
+                </div>
+            </div>
+
+            <!-- Treino Config Container (Hidden by default) -->
+            <div id="config-treino" class="config-panel hidden">
+                <h3>Configurar Treino</h3>
+                <div class="filter-grid">
+                    <select id="filter-prova" class="filter-select">
+                        <option value="">Todas as Provas</option>
+                    </select>
+                    <select id="filter-ano" class="filter-select">
+                        <option value="">Todos os Anos</option>
+                    </select>
+                    <select id="filter-area" class="filter-select">
+                        <option value="">Todas as Áreas</option>
+                    </select>
+                    <select id="filter-subarea" class="filter-select" disabled>
+                        <option value="">Selecione uma Área</option>
+                    </select>
+                    <input type="text" id="filter-tema" class="filter-input" placeholder="Tema (Opcional)">
+                    <input type="text" id="filter-keyword" class="filter-input" placeholder="Palavra-chave (Opcional)">
+                    <input type="number" id="filter-qtd" class="filter-input" placeholder="Qtd Questões (Max 150)"
+                        max="150" min="5" value="10">
+                </div>
+                <button class="action-btn" id="start-treino-btn">INICIAR TREINO</button>
+            </div>
+        </section>
+
+        <!-- QUESTÕES SECTION -->
+        <section id="questoes" class="page-section hidden">
+            <h1>Banco de Questões</h1>
+            <div class="filters-bar">
+                <select id="browse-prova" class="filter-select">
+                    <option value="">Todas as Provas</option>
+                </select>
+                <select id="browse-ano" class="filter-select">
+                    <option value="">Todos os Anos</option>
+                </select>
+                <select id="browse-area" class="filter-select">
+                    <option value="">Área...</option>
+                </select>
+                <select id="browse-subarea" class="filter-select" disabled>
+                    <option value="">Subárea...</option>
+                </select>
+                <input type="text" id="browse-search" class="filter-input" placeholder="Tema ou termo...">
+                <button id="browse-filter-btn" class="action-btn-small">Filtrar</button>
+            </div>
+            <div class="results-info" style="margin-bottom: 1rem;">
+                <strong><span id="browse-count">--</span> questões encontradas</strong>
+            </div>
+            <div id="questions-list" class="questions-container">
+                <!-- Questions injected here -->
+                <p class="loading-text">Carregando banco de dados...</p>
+            </div>
+            <div class="pagination">
+                <button id="prev-page" class="nav-btn-small">Anterior</button>
+                <span id="page-info">1 / --</span>
+                <button id="next-page" class="nav-btn-small">Próxima</button>
+            </div>
+        </section>
+
+        <!-- ESTATÍSTICAS SECTION -->
+        <section id="estatisticas" class="page-section hidden">
+            <h1>Estatísticas de Desempenho</h1>
+            <div class="stats-filters">
+                <button class="filter-pill" id="btn-filter-today" onclick="setStatsFilter('today')">Hoje</button>
+                <button class="filter-pill" id="btn-filter-week" onclick="setStatsFilter('week')">Essa Semana</button>
+                <button class="filter-pill" id="btn-filter-month" onclick="setStatsFilter('month')">Esse Mês</button>
+                <button class="filter-pill active" id="btn-filter-all" onclick="setStatsFilter('all')">Desde
+                    Sempre</button>
+            </div>
+            <div class="stats-grid" id="stats-container">
+                <!-- Stats injected here -->
+                <p>Nenhuma estatística disponível ainda.</p>
+            </div>
+            <div class="stats-controls" style="margin-top: 2rem; display: flex; gap: 1rem;">
+                <button class="action-btn" onclick="exportStats()">Exportar Dados</button>
+                <button class="action-btn" style="background-color: var(--accent-red);" id="btn-clear-stats"
+                    onclick="clearStatsFiltered()">Limpar Histórico (Filtro Ativo)</button>
+            </div>
+        </section>
+
+        <!-- SESSION SUMMARY VIEW -->
+        <section id="session-summary" class="page-section hidden">
+            <h1>Resumo do Treino</h1>
+            <div id="summary-content" class="summary-container">
+                <!-- Summary details injected here -->
+            </div>
+            <div class="session-controls">
+                <button class="action-btn" onclick="navTo('hub')">VOLTAR AO HUB</button>
+                <button class="action-btn" style="background-color: var(--accent-blue);"
+                    onclick="navTo('estatisticas')">VER ESTATÍSTICAS COMPLETAS</button>
+            </div>
+        </section>
+
+        <!-- SESSION VIEW (Question answering) -->
+        <section id="session-view" class="page-section hidden">
+            <div class="session-header">
+                <span id="session-progress">Questão 1/10</span>
+                <button class="close-session-btn" onclick="exitSession()">Sair</button>
+            </div>
+            <div id="current-question-container" class="question-display">
+                <!-- Single question rendered here -->
+            </div>
+            <div class="session-controls">
+                <button id="confirm-btn" class="action-btn confirm-action">CONFIRMAR</button>
+                <button id="next-question-btn" class="action-btn next-action hidden">PRÓXIMA >></button>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
